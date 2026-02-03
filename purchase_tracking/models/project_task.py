@@ -25,7 +25,10 @@ class ProjectTask(models.Model):
     )
 
     def write(self, vals):
-        """Restrict task state changes to assigned user or Purchase Manager."""
+        """Restrict task state changes to assigned user or Purchase Manager.
+        
+        Also triggers auto-advance to next stage if all tasks in current stage are complete.
+        """
         if 'state' in vals:
             for task in self:
                 # Only enforce restriction for purchase tracking tasks
@@ -39,4 +42,6 @@ class ProjectTask(models.Model):
                             "Only the assigned user or a Purchase Manager can "
                             "change the state of this task."
                         )
+        
         return super().write(vals)
+

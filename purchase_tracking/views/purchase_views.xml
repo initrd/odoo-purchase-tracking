@@ -38,29 +38,17 @@
                 <page string="Tracking" name="tracking"
                       invisible="not tracking_project_id">
 
-                    <!-- Stage Status Bar at top of tab -->
-                    <field name="tracking_stage_id"
+                    <!-- View Stage selector - for browsing tasks from any stage -->
+                    <field name="view_stage_id"
                            widget="statusbar"
                            domain="[('id', 'in', tracking_stage_ids)]"
-                           options="{'fold_field': 'fold'}"
-                           readonly="0"/>
+                           options="{'clickable': '1', 'fold_field': 'fold'}"/>
 
-                    <!-- Link to full project view -->
-                    <group>
-                        <button name="action_view_tracking_project"
-                                type="object"
-                                string="Open Full Project"
-                                class="btn-link"
-                                icon="fa-external-link"/>
-                    </group>
-
-                    <separator string="Tasks in Current Stage"/>
-
-                    <!-- Tasks filtered by original stage, including archived (done) tasks -->
+                    <!-- Tasks filtered by view stage, including archived (done) tasks -->
                     <field name="current_stage_task_ids" 
                            nolabel="1"
                            context="{'active_test': False}">
-                        <list editable="bottom" create="0" delete="0">
+                        <list editable="bottom" create="0" delete="0" open_form_view="true">
                             <field name="state" widget="project_task_state_selection"/>
                             <field name="name" readonly="1"/>
                             <field name="user_ids" widget="many2many_avatar_user" optional="show"/>

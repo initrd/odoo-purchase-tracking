@@ -25,12 +25,22 @@ class PurchaseOrder(models.Model):
         index=True,
     )
 
-    # Selected Tracking Stage (Manual or Initialized)
+    # Current Stage - computed based on first stage with incomplete tasks
     tracking_stage_id = fields.Many2one(
         'project.task.type',
         string='Current Stage',
-        domain="[('project_ids', '=', tracking_project_id)]",
+        compute='_compute_tracking_stage_id',
+        store=True,
         tracking=True,
+        help='The current active stage (first stage with incomplete tasks).',
+    )
+
+    # View Stage - user-selectable for browsing tasks (doesn't affect progress)
+    view_stage_id = fields.Many2one(
+        'project.task.type',
+        string='View Stage',
+        domain="[('id', 'in', tracking_stage_ids)]",
+        help='Select a stage to view its tasks. Does not affect the current stage progress.',
     )
 
     # Computed: All tasks complete?
@@ -53,7 +63,7 @@ class PurchaseOrder(models.Model):
         readonly=False,
     )
 
-    # Computed field for current stage tasks with inverse for writability
+    # Computed field for viewed stage tasks with inverse for writability
     current_stage_task_ids = fields.One2many(
         'project.task',
         compute='_compute_current_stage_task_ids',
@@ -68,25 +78,67 @@ class PurchaseOrder(models.Model):
     )
 
     @api.depends(
-        'tracking_stage_id',
+        'tracking_project_id',
+        'tracking_project_id.type_ids',
         'tracking_project_id.task_ids',
         'tracking_project_id.task_ids.original_stage_id',
         'tracking_project_id.task_ids.state',
-        'tracking_project_id.task_ids.active',  # Include active field changes
+        'tracking_project_id.task_ids.active',
+    )
+    def _compute_tracking_stage_id(self):
+        """Compute current stage as the first stage with incomplete tasks."""
+        Task = self.env['project.task'].with_context(active_test=False)
+        for po in self:
+            if not po.tracking_project_id:
+                po.tracking_stage_id = False
+                continue
+            
+            stages = po.tracking_project_id.type_ids.sorted('sequence')
+            current_stage = False
+            
+            for stage in stages:
+                # Get all tasks in this stage
+                stage_tasks = Task.search([
+                    ('project_id', '=', po.tracking_project_id.id),
+                    ('original_stage_id', '=', stage.id),
+                ])
+                
+                # If any task is not complete, this is the current stage
+                if stage_tasks and any(t.state not in ('1_done', '1_canceled') for t in stage_tasks):
+                    current_stage = stage
+                    break
+                # If stage has no tasks but is still ahead, continue checking
+                if not stage_tasks:
+                    # Empty stage, skip to next
+                    continue
+            
+            # If all stages complete, set to last stage
+            if not current_stage and stages:
+                current_stage = stages[-1]
+            
+            po.tracking_stage_id = current_stage
+
+    @api.depends(
+        'view_stage_id',
+        'tracking_project_id.task_ids',
+        'tracking_project_id.task_ids.original_stage_id',
+        'tracking_project_id.task_ids.state',
+        'tracking_project_id.task_ids.active',
     )
     def _compute_current_stage_task_ids(self):
-        """Filter tasks by their ORIGINAL stage (not current stage_id).
+        """Filter tasks by the VIEW stage (user-selected for browsing).
         
-        Odoo's project module may archive completed tasks or move them to a different stage.
-        We use original_stage_id to maintain stable filtering and include archived tasks.
+        Uses view_stage_id to filter, falling back to tracking_stage_id if not set.
         """
         Task = self.env['project.task'].with_context(active_test=False)
         for po in self:
-            if po.tracking_stage_id and po.tracking_project_id:
-                # Search for tasks including archived ones
+            # Use view_stage_id if set, otherwise fall back to tracking_stage_id
+            stage_to_view = po.view_stage_id or po.tracking_stage_id
+            
+            if stage_to_view and po.tracking_project_id:
                 all_tasks = Task.search([
                     ('project_id', '=', po.tracking_project_id.id),
-                    ('original_stage_id', '=', po.tracking_stage_id.id),
+                    ('original_stage_id', '=', stage_to_view.id),
                 ])
                 po.current_stage_task_ids = all_tasks
             else:
@@ -160,10 +212,9 @@ class PurchaseOrder(models.Model):
                         'user_ids': [(6, 0, [requester.id])],
                         'original_stage_id': task.stage_id.id,
                     })
-
-                # Set initial stage (now that stages are associated)
-                if new_project.type_ids:
-                    po.tracking_stage_id = new_project.type_ids.sorted('sequence')[0]
+                
+                # view_stage_id is left empty - falls back to tracking_stage_id
+                # so users see the current progress stage by default
 
         return super().button_confirm()
 
