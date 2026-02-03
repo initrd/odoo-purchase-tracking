@@ -1,0 +1,192 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!-- Stages -->
+        <record id="demo_stage_po_made" model="project.task.type">
+            <field name="name">PO Made</field>
+            <field name="sequence">1</field>
+        </record>
+        <record id="demo_stage_order_processed" model="project.task.type">
+            <field name="name">Order Processed</field>
+            <field name="sequence">2</field>
+        </record>
+        <record id="demo_stage_order_ready" model="project.task.type">
+            <field name="name">Order Ready</field>
+            <field name="sequence">3</field>
+        </record>
+        <record id="demo_stage_goods_received" model="project.task.type">
+            <field name="name">Goods Received</field>
+            <field name="sequence">4</field>
+        </record>
+
+        <!-- Template Project -->
+        <record id="demo_project_purchase_template" model="project.project">
+            <field name="name">Standard Import Workflow</field>
+            <field name="is_purchase_tracking_template">True</field>
+            <field name="type_ids" eval="[(6, 0, [ref('demo_stage_po_made'), ref('demo_stage_order_processed'), ref('demo_stage_order_ready'), ref('demo_stage_goods_received')])]"/>
+        </record>
+
+        <!-- Tasks for Stage 1: PO Made -->
+        <record id="task_advance" model="project.task">
+            <field name="name">Process advance payment</field>
+            <field name="project_id" ref="demo_project_purchase_template"/>
+            <field name="stage_id" ref="demo_stage_po_made"/>
+        </record>
+        <record id="task_artwork" model="project.task">
+            <field name="name">Finalize product artwork</field>
+            <field name="project_id" ref="demo_project_purchase_template"/>
+            <field name="stage_id" ref="demo_stage_po_made"/>
+        </record>
+        <record id="task_shipping_label" model="project.task">
+            <field name="name">Prepare shipping labels</field>
+            <field name="project_id" ref="demo_project_purchase_template"/>
+            <field name="stage_id" ref="demo_stage_po_made"/>
+        </record>
+        <record id="task_shipping_instructions" model="project.task">
+            <field name="name">Send shipping instructions to supplier</field>
+            <field name="project_id" ref="demo_project_purchase_template"/>
+            <field name="stage_id" ref="demo_stage_po_made"/>
+        </record>
+        <record id="task_tat" model="project.task">
+            <field name="name">Confirm turnaround time</field>
+            <field name="project_id" ref="demo_project_purchase_template"/>
+            <field name="stage_id" ref="demo_stage_po_made"/>
+        </record>
+
+        <!-- Tasks for Stage 2: Order Processed -->
+        <record id="task_branding" model="project.task">
+            <field name="name">Verify branding samples</field>
+            <field name="project_id" ref="demo_project_purchase_template"/>
+            <field name="stage_id" ref="demo_stage_order_processed"/>
+        </record>
+        <record id="task_proof_box" model="project.task">
+            <field name="name">Approve box design</field>
+            <field name="project_id" ref="demo_project_purchase_template"/>
+            <field name="stage_id" ref="demo_stage_order_processed"/>
+        </record>
+        <record id="task_proof_manual" model="project.task">
+            <field name="name">Approve user manual</field>
+            <field name="project_id" ref="demo_project_purchase_template"/>
+            <field name="stage_id" ref="demo_stage_order_processed"/>
+        </record>
+        <record id="task_proof_accessories" model="project.task">
+            <field name="name">Verify accessories</field>
+            <field name="project_id" ref="demo_project_purchase_template"/>
+            <field name="stage_id" ref="demo_stage_order_processed"/>
+        </record>
+        <record id="task_packing_details" model="project.task">
+            <field name="name">Confirm packing specifications</field>
+            <field name="project_id" ref="demo_project_purchase_template"/>
+            <field name="stage_id" ref="demo_stage_order_processed"/>
+        </record>
+        <record id="task_lot_barcode" model="project.task">
+            <field name="name">Generate/verify lot barcodes</field>
+            <field name="project_id" ref="demo_project_purchase_template"/>
+            <field name="stage_id" ref="demo_stage_order_processed"/>
+        </record>
+        <record id="task_quantity_check" model="project.task">
+            <field name="name">Pre-shipment quantity verification</field>
+            <field name="project_id" ref="demo_project_purchase_template"/>
+            <field name="stage_id" ref="demo_stage_order_processed"/>
+        </record>
+        <record id="task_quality_check" model="project.task">
+            <field name="name">Pre-shipment quality inspection</field>
+            <field name="project_id" ref="demo_project_purchase_template"/>
+            <field name="stage_id" ref="demo_stage_order_processed"/>
+        </record>
+
+        <!-- Tasks for Stage 3: Order Ready -->
+        <record id="task_balance_payment" model="project.task">
+            <field name="name">Process remaining payment</field>
+            <field name="project_id" ref="demo_project_purchase_template"/>
+            <field name="stage_id" ref="demo_stage_order_ready"/>
+        </record>
+        <record id="task_packing_list" model="project.task">
+            <field name="name">Receive and verify packing list</field>
+            <field name="project_id" ref="demo_project_purchase_template"/>
+            <field name="stage_id" ref="demo_stage_order_ready"/>
+        </record>
+        <record id="task_wh_address" model="project.task">
+            <field name="name">Confirm warehouse address</field>
+            <field name="project_id" ref="demo_project_purchase_template"/>
+            <field name="stage_id" ref="demo_stage_order_ready"/>
+        </record>
+        <record id="task_track_wh" model="project.task">
+            <field name="name">Track shipment to warehouse</field>
+            <field name="project_id" ref="demo_project_purchase_template"/>
+            <field name="stage_id" ref="demo_stage_order_ready"/>
+        </record>
+        <record id="task_wh_ship" model="project.task">
+            <field name="name">Coordinate warehouse to shipping</field>
+            <field name="project_id" ref="demo_project_purchase_template"/>
+            <field name="stage_id" ref="demo_stage_order_ready"/>
+        </record>
+        <record id="task_container" model="project.task">
+            <field name="name">Record container information</field>
+            <field name="project_id" ref="demo_project_purchase_template"/>
+            <field name="stage_id" ref="demo_stage_order_ready"/>
+        </record>
+        <record id="task_billing" model="project.task">
+            <field name="name">Verify billing documentation</field>
+            <field name="project_id" ref="demo_project_purchase_template"/>
+            <field name="stage_id" ref="demo_stage_order_ready"/>
+        </record>
+        <record id="task_customs_track" model="project.task">
+            <field name="name">Track customs processing</field>
+            <field name="project_id" ref="demo_project_purchase_template"/>
+            <field name="stage_id" ref="demo_stage_order_ready"/>
+        </record>
+        <record id="task_customs_dock" model="project.task">
+            <field name="name">Monitor customs docking</field>
+            <field name="project_id" ref="demo_project_purchase_template"/>
+            <field name="stage_id" ref="demo_stage_order_ready"/>
+        </record>
+        <record id="task_customs_clear" model="project.task">
+            <field name="name">Complete customs clearance</field>
+            <field name="project_id" ref="demo_project_purchase_template"/>
+            <field name="stage_id" ref="demo_stage_order_ready"/>
+        </record>
+        <record id="task_dispatch" model="project.task">
+            <field name="name">Local dispatch handling</field>
+            <field name="project_id" ref="demo_project_purchase_template"/>
+            <field name="stage_id" ref="demo_stage_order_ready"/>
+        </record>
+        <record id="task_local_billing" model="project.task">
+            <field name="name">Process local billing</field>
+            <field name="project_id" ref="demo_project_purchase_template"/>
+            <field name="stage_id" ref="demo_stage_order_ready"/>
+        </record>
+        <record id="task_penalty" model="project.task">
+            <field name="name">Record any penalties if applicable</field>
+            <field name="project_id" ref="demo_project_purchase_template"/>
+            <field name="stage_id" ref="demo_stage_order_ready"/>
+        </record>
+
+        <!-- Tasks for Stage 4: Goods Received -->
+        <record id="task_purchase_bill" model="project.task">
+            <field name="name">Process purchase bill</field>
+            <field name="project_id" ref="demo_project_purchase_template"/>
+            <field name="stage_id" ref="demo_stage_goods_received"/>
+        </record>
+        <record id="task_final_qty" model="project.task">
+            <field name="name">Final quantity verification</field>
+            <field name="project_id" ref="demo_project_purchase_template"/>
+            <field name="stage_id" ref="demo_stage_goods_received"/>
+        </record>
+        <record id="task_color_check" model="project.task">
+            <field name="name">Color/appearance verification</field>
+            <field name="project_id" ref="demo_project_purchase_template"/>
+            <field name="stage_id" ref="demo_stage_goods_received"/>
+        </record>
+        <record id="task_final_details" model="project.task">
+            <field name="name">Final specifications check</field>
+            <field name="project_id" ref="demo_project_purchase_template"/>
+            <field name="stage_id" ref="demo_stage_goods_received"/>
+        </record>
+        <record id="task_wh_inward" model="project.task">
+            <field name="name">Complete warehouse inward entry</field>
+            <field name="project_id" ref="demo_project_purchase_template"/>
+            <field name="stage_id" ref="demo_stage_goods_received"/>
+        </record>
+    </data>
+</odoo>

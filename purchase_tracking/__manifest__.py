@@ -18,6 +18,9 @@
         'views/project_views.xml',
         'views/purchase_views.xml',
     ],
+    'demo': [
+        'demo/demo_data.xml',
+    ],
     'installable': True,
     'application': False,
     'auto_install': False,
