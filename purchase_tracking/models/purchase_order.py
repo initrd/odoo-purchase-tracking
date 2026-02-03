@@ -153,16 +153,22 @@ class PurchaseOrder(models.Model):
     @api.depends(
         'tracking_project_id',
         'tracking_project_id.task_ids',
-        'tracking_project_id.task_ids.state'
+        'tracking_project_id.task_ids.state',
+        'tracking_project_id.task_ids.active',
     )
     def _compute_tracking_tasks_complete(self):
-        """Check if all tasks are Done or Cancelled."""
+        """Check if all tasks are Done or Cancelled.
+        
+        Includes archived tasks since Odoo 18 archives done tasks.
+        """
+        Task = self.env['project.task'].with_context(active_test=False)
         for po in self:
             if not po.tracking_project_id:
                 po.all_tracking_tasks_complete = False
                 continue
 
-            tasks = po.tracking_project_id.task_ids
+            # Get all tasks including archived ones
+            tasks = Task.search([('project_id', '=', po.tracking_project_id.id)])
             if not tasks:
                 # No tasks = nothing to complete
                 po.all_tracking_tasks_complete = True

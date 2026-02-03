@@ -24,7 +24,10 @@
                 <attribute name="invisible">1</attribute>
             </xpath>
 
-
+            <!-- Control Receive Products button visibility based on tracking completion -->
+            <xpath expr="//button[@name='action_view_picking']" position="attributes">
+                <attribute name="invisible">not can_receive_products</attribute>
+            </xpath>
 
             <!-- Hidden fields for computations -->
             <xpath expr="//sheet" position="inside">
