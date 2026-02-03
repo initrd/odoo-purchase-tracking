@@ -13,6 +13,17 @@ class ProjectTask(models.Model):
         index=True,
     )
 
+    # Original stage assigned when task was duplicated from template
+    # Used for filtering - stage_id may change when task is marked done
+    original_stage_id = fields.Many2one(
+        'project.task.type',
+        string='Original Stage',
+        readonly=True,
+        copy=False,
+        index=True,
+        help='The stage this task was assigned to when created from template.',
+    )
+
     def write(self, vals):
         """Restrict task state changes to assigned user or Purchase Manager."""
         if 'state' in vals:

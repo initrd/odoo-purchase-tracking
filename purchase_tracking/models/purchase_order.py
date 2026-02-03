@@ -67,16 +67,30 @@ class PurchaseOrder(models.Model):
         string='Tracking Stages',
     )
 
-    @api.depends('tracking_stage_id', 'tracking_project_id.task_ids', 'tracking_project_id.task_ids.stage_id')
+    @api.depends(
+        'tracking_stage_id',
+        'tracking_project_id.task_ids',
+        'tracking_project_id.task_ids.original_stage_id',
+        'tracking_project_id.task_ids.state',
+        'tracking_project_id.task_ids.active',  # Include active field changes
+    )
     def _compute_current_stage_task_ids(self):
-        """Filter tasks to show only those in the currently selected stage."""
+        """Filter tasks by their ORIGINAL stage (not current stage_id).
+        
+        Odoo's project module may archive completed tasks or move them to a different stage.
+        We use original_stage_id to maintain stable filtering and include archived tasks.
+        """
+        Task = self.env['project.task'].with_context(active_test=False)
         for po in self:
             if po.tracking_stage_id and po.tracking_project_id:
-                po.current_stage_task_ids = po.tracking_project_id.task_ids.filtered(
-                    lambda t: t.stage_id == po.tracking_stage_id
-                )
+                # Search for tasks including archived ones
+                all_tasks = Task.search([
+                    ('project_id', '=', po.tracking_project_id.id),
+                    ('original_stage_id', '=', po.tracking_stage_id.id),
+                ])
+                po.current_stage_task_ids = all_tasks
             else:
-                po.current_stage_task_ids = self.env['project.task']
+                po.current_stage_task_ids = Task
 
     def _inverse_current_stage_task_ids(self):
         """Allow writes to tasks through the computed field."""
@@ -123,6 +137,9 @@ class PurchaseOrder(models.Model):
                 raise UserError("Please select a tracking template before confirming the order.")
 
             if not po.tracking_project_id:
+                # Get template stages before copying
+                template_stages = po.tracking_template_id.type_ids
+
                 # Duplicate the template project
                 new_project = po.tracking_template_id.copy({
                     'name': po.name,
@@ -131,14 +148,22 @@ class PurchaseOrder(models.Model):
                 })
                 po.tracking_project_id = new_project
 
-                # Assign all tasks to the PO requester (user_id)
+                # Associate template stages with the new project
+                # Stages are shared via Many2many, so add new project to each stage
+                for stage in template_stages:
+                    stage.write({'project_ids': [(4, new_project.id)]})
+
+                # Assign all tasks to the PO requester and set original stage
                 requester = po.user_id or self.env.user
                 for task in new_project.task_ids:
-                    task.user_ids = [(6, 0, [requester.id])]
+                    task.write({
+                        'user_ids': [(6, 0, [requester.id])],
+                        'original_stage_id': task.stage_id.id,
+                    })
 
-                # Set initial stage
+                # Set initial stage (now that stages are associated)
                 if new_project.type_ids:
-                    po.tracking_stage_id = new_project.type_ids[0]
+                    po.tracking_stage_id = new_project.type_ids.sorted('sequence')[0]
 
         return super().button_confirm()
 

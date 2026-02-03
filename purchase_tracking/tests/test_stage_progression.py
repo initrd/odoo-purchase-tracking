@@ -93,17 +93,17 @@ class TestStageProgression(TransactionCase):
         # Current stage should be Stage 1 (first by sequence)
         self.assertEqual(po.tracking_stage_id.name, 'Stage 1')
 
-    def test_02_current_stage_task_ids_filters_by_stage(self):
-        """current_stage_task_ids shows only tasks from selected stage."""
+    def test_02_current_stage_task_ids_filters_by_original_stage(self):
+        """current_stage_task_ids filters by original_stage_id."""
         po = self._create_and_confirm_po()
 
         # Initial stage is Stage 1
         self.assertEqual(po.tracking_stage_id.name, 'Stage 1')
 
-        # current_stage_task_ids should show only Stage 1 tasks
+        # current_stage_task_ids should show only tasks with original_stage_id = Stage 1
         self.assertEqual(len(po.current_stage_task_ids), 2)
         for task in po.current_stage_task_ids:
-            self.assertEqual(task.stage_id.name, 'Stage 1')
+            self.assertEqual(task.original_stage_id.name, 'Stage 1')
 
     def test_03_change_stage_updates_current_stage_task_ids(self):
         """Changing tracking_stage_id updates current_stage_task_ids."""
@@ -117,10 +117,10 @@ class TestStageProgression(TransactionCase):
         # Change to Stage 2
         po.tracking_stage_id = stage2_in_project
 
-        # current_stage_task_ids should now show Stage 2 tasks
+        # current_stage_task_ids should now show tasks with original_stage_id = Stage 2
         po.invalidate_recordset(['current_stage_task_ids'])
         self.assertEqual(len(po.current_stage_task_ids), 1)
-        self.assertEqual(po.current_stage_task_ids[0].stage_id.name, 'Stage 2')
+        self.assertEqual(po.current_stage_task_ids[0].original_stage_id.name, 'Stage 2')
 
     def test_04_all_tasks_complete_calculation(self):
         """all_tracking_tasks_complete checks ALL tasks, not just current stage."""
@@ -168,3 +168,43 @@ class TestStageProgression(TransactionCase):
         # Read back and verify
         po.invalidate_recordset(['tracking_stage_id'])
         self.assertEqual(po.tracking_stage_id.name, 'Stage 3')
+
+    def test_07_tracking_task_ids_shows_all_tasks(self):
+        """tracking_task_ids shows ALL tasks regardless of stage or state."""
+        po = self._create_and_confirm_po()
+
+        # Should have all 4 tasks from template
+        self.assertEqual(len(po.tracking_task_ids), 4)
+
+        # Complete some tasks
+        po.tracking_task_ids[0].state = '1_done'
+        po.tracking_task_ids[1].state = '1_canceled'
+
+        # tracking_task_ids should still show all 4 tasks
+        po.invalidate_recordset(['tracking_task_ids'])
+        self.assertEqual(len(po.tracking_task_ids), 4)
+
+    def test_08_completed_tasks_remain_in_current_stage_list(self):
+        """Completed tasks stay visible in current_stage_task_ids.
+        
+        Odoo 18 archives tasks (active=False) when marked Done.
+        We use with_context(active_test=False) to include archived tasks,
+        and filter by original_stage_id so completed tasks remain visible.
+        """
+        po = self._create_and_confirm_po()
+
+        # Get initial count of Stage 1 tasks
+        initial_count = len(po.current_stage_task_ids)
+        self.assertEqual(initial_count, 2)  # Stage 1 has 2 tasks
+
+        # Complete one task
+        task_to_complete = po.current_stage_task_ids[0]
+        task_to_complete.state = '1_done'
+
+        # Refresh and check - completed task should still be visible
+        po.invalidate_recordset(['current_stage_task_ids'])
+        self.assertEqual(len(po.current_stage_task_ids), 2)
+
+        # The completed task should still be in the list (even though archived)
+        task_refreshed = self.env['project.task'].with_context(active_test=False).browse(task_to_complete.id)
+        self.assertIn(task_refreshed, po.current_stage_task_ids)
