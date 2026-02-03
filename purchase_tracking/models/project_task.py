@@ -1,0 +1,31 @@
+from odoo import fields, models
+from odoo.exceptions import AccessError
+
+
+class ProjectTask(models.Model):
+    _inherit = 'project.task'
+
+    # Link to purchase order (via project) for easy filtering
+    purchase_order_id = fields.Many2one(
+        related='project_id.purchase_order_id',
+        store=True,
+        string='Related PO',
+        index=True,
+    )
+
+    def write(self, vals):
+        """Restrict task state changes to assigned user or Purchase Manager."""
+        if 'state' in vals:
+            for task in self:
+                # Only enforce restriction for purchase tracking tasks
+                if task.project_id.purchase_order_id:
+                    current_user = self.env.user
+                    is_assigned = current_user in task.user_ids
+                    is_manager = current_user.has_group('purchase.group_purchase_manager')
+                    
+                    if not is_assigned and not is_manager:
+                        raise AccessError(
+                            "Only the assigned user or a Purchase Manager can "
+                            "change the state of this task."
+                        )
+        return super().write(vals)

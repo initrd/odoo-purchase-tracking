@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Extend Purchase Order form with Tracking tab -->
+    <record id="purchase_order_form_inherit_tracking" model="ir.ui.view">
+        <field name="name">purchase.order.form.inherit.tracking</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_form"/>
+        <field name="arch" type="xml">
+
+            <!-- Add template selection field near partner -->
+            <xpath expr="//field[@name='partner_id']" position="after">
+                <field name="tracking_template_id"
+                       options="{'no_create': True, 'no_open': True}"
+                       readonly="state in ('purchase', 'done', 'cancel')"
+                       context="{'show_purchase_templates': True}"/>
+            </xpath>
+
+            <!-- Hidden fields for computations -->
+            <xpath expr="//sheet" position="inside">
+                <field name="can_receive_products" invisible="1"/>
+                <field name="tracking_project_id" invisible="1"/>
+            </xpath>
+
+            <!-- Add Tracking tab after other tabs -->
+            <xpath expr="//page[@name='purchase_delivery_invoice']" position="after">
+                <page string="Tracking" name="tracking"
+                      invisible="not tracking_project_id">
+
+                    <!-- Stage Status Bar at top of tab -->
+                    <group>
+                        <group>
+                            <label for="tracking_stage_id" string="Current Stage"/>
+                            <div class="o_row">
+                                <field name="tracking_stage_id" readonly="1" nolabel="1"/>
+                            </div>
+                        </group>
+                        <group>
+                            <field name="tracking_progress" widget="progressbar"/>
+                            <field name="all_tracking_tasks_complete" widget="boolean_toggle" readonly="1"/>
+                        </group>
+                    </group>
+
+                    <!-- Link to full project view -->
+                    <group>
+                        <button name="action_view_tracking_project"
+                                type="object"
+                                string="Open Full Project"
+                                class="btn-link"
+                                icon="fa-external-link"/>
+                    </group>
+
+                    <separator string="Tasks by Stage"/>
+
+                    <!-- Tasks list - using default tree view from project module -->
+                    <field name="tracking_task_ids" readonly="0" nolabel="1"/>
+
+                    <!-- Warning when receive is blocked -->
+                    <div class="alert alert-warning" role="alert"
+                         invisible="can_receive_products or state != 'purchase'">
+                        <i class="fa fa-lock"/> Complete all tracking tasks before receiving products.
+                    </div>
+
+                </page>
+            </xpath>
+
+        </field>
+    </record>
+
+    <!-- Add tracking fields to purchase order tree view -->
+    <record id="purchase_order_tree_inherit_tracking" model="ir.ui.view">
+        <field name="name">purchase.order.tree.inherit.tracking</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_kpis_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='state']" position="before">
+                <field name="tracking_stage_id" optional="hide"/>
+                <field name="all_tracking_tasks_complete" optional="hide" widget="boolean"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Add filter for POs with incomplete tracking -->
+    <record id="purchase_order_search_inherit_tracking" model="ir.ui.view">
+        <field name="name">purchase.order.search.inherit.tracking</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.view_purchase_order_filter"/>
+        <field name="arch" type="xml">
+            <xpath expr="//filter[@name='approved']" position="after">
+                <separator/>
+                <filter name="tracking_incomplete"
+                        string="Tracking Incomplete"
+                        domain="[('tracking_project_id', '!=', False), ('all_tracking_tasks_complete', '=', False)]"/>
+                <filter name="tracking_complete"
+                        string="Tracking Complete"
+                        domain="[('tracking_project_id', '!=', False), ('all_tracking_tasks_complete', '=', True)]"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

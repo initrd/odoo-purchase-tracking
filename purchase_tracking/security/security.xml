@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Multi-company rule for purchase tracking templates -->
+    <record id="rule_project_tracking_template_company" model="ir.rule">
+        <field name="name">Purchase Tracking Template: multi-company</field>
+        <field name="model_id" ref="project.model_project_project"/>
+        <field name="domain_force">
+            ['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]
+        </field>
+        <field name="groups" eval="[(4, ref('purchase.group_purchase_user'))]"/>
+    </record>
+
+    <!-- Multi-company rule for purchase tracking tasks -->
+    <record id="rule_project_task_tracking_company" model="ir.rule">
+        <field name="name">Purchase Tracking Task: multi-company</field>
+        <field name="model_id" ref="project.model_project_task"/>
+        <field name="domain_force">
+            ['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]
+        </field>
+        <field name="groups" eval="[(4, ref('purchase.group_purchase_user'))]"/>
+    </record>
+</odoo>
