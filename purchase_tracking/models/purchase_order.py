@@ -25,12 +25,12 @@ class PurchaseOrder(models.Model):
         index=True,
     )
 
-    # Computed: Current tracking stage
+    # Selected Tracking Stage (Manual or Initialized)
     tracking_stage_id = fields.Many2one(
         'project.task.type',
         string='Current Stage',
-        compute='_compute_tracking_stage',
-        store=True,
+        domain="[('project_ids', '=', tracking_project_id)]",
+        tracking=True,
     )
 
     # Computed: All tasks complete?
@@ -52,11 +52,19 @@ class PurchaseOrder(models.Model):
         compute='_compute_can_receive_products',
     )
 
-    # Related: Tracking tasks (for embedded view in Tracking tab)
+    # Related: Tracking tasks (all) - readonly=False allows writes through the relation
     tracking_task_ids = fields.One2many(
         related='tracking_project_id.task_ids',
-        string='Tracking Tasks',
+        string='All Tracking Tasks',
         readonly=False,
+    )
+
+    # Computed field for current stage tasks with inverse for writability
+    current_stage_task_ids = fields.One2many(
+        'project.task',
+        compute='_compute_current_stage_task_ids',
+        inverse='_inverse_current_stage_task_ids',
+        string='Current Stage Tasks',
     )
 
     # Related: Tracking stages (for status bar)
@@ -65,43 +73,22 @@ class PurchaseOrder(models.Model):
         string='Tracking Stages',
     )
 
-    @api.depends(
-        'tracking_project_id',
-        'tracking_project_id.task_ids',
-        'tracking_project_id.task_ids.stage_id',
-        'tracking_project_id.task_ids.state'
-    )
-    def _compute_tracking_stage(self):
-        """Current stage = first stage (by sequence) with any incomplete task."""
+    @api.depends('tracking_stage_id', 'tracking_project_id.task_ids', 'tracking_project_id.task_ids.stage_id')
+    def _compute_current_stage_task_ids(self):
+        """Filter tasks to show only those in the currently selected stage."""
         for po in self:
-            if not po.tracking_project_id:
-                po.tracking_stage_id = False
-                continue
-
-            # Get all stages ordered by sequence
-            stages = po.tracking_project_id.type_ids.sorted('sequence')
-            if not stages:
-                po.tracking_stage_id = False
-                continue
-
-            current_stage = False
-            for stage in stages:
-                tasks_in_stage = po.tracking_project_id.task_ids.filtered(
-                    lambda t, s=stage: t.stage_id == s
+            if po.tracking_stage_id and po.tracking_project_id:
+                po.current_stage_task_ids = po.tracking_project_id.task_ids.filtered(
+                    lambda t: t.stage_id == po.tracking_stage_id
                 )
-                # Check if any task is not Done and not Cancelled
-                incomplete = tasks_in_stage.filtered(
-                    lambda t: t.state not in ('1_done', '1_canceled')
-                )
-                if incomplete:
-                    current_stage = stage
-                    break
+            else:
+                po.current_stage_task_ids = self.env['project.task']
 
-            # If all stages complete, show last stage
-            if not current_stage and stages:
-                current_stage = stages[-1]
-
-            po.tracking_stage_id = current_stage
+    def _inverse_current_stage_task_ids(self):
+        """Allow writes to tasks through the computed field."""
+        # The inverse is a no-op because edits are made directly on task records
+        # This method exists to make the field writable
+        pass
 
     @api.depends(
         'tracking_project_id',
@@ -166,6 +153,10 @@ class PurchaseOrder(models.Model):
                 requester = po.user_id or self.env.user
                 for task in new_project.task_ids:
                     task.user_ids = [(6, 0, [requester.id])]
+
+                # Set initial stage
+                if new_project.type_ids:
+                    po.tracking_stage_id = new_project.type_ids[0]
 
         return super().button_confirm()
 

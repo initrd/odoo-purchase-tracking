@@ -1,5 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
+    <!-- List view for tasks embedded in PO tracking tab -->
+    <record id="view_project_task_list_po_tracking" model="ir.ui.view">
+        <field name="name">project.task.list.po.tracking</field>
+        <field name="model">project.task</field>
+        <field name="priority">100</field>
+        <field name="arch" type="xml">
+            <list editable="bottom" create="0" delete="0">
+                <field name="priority" widget="priority" optional="hide"/>
+                <field name="name" readonly="1"/>
+                <field name="user_ids" widget="many2many_avatar_user" optional="show"/>
+                <field name="date_deadline" optional="hide"/>
+                <field name="tag_ids" widget="many2many_tags" options="{'color_field': 'color'}" optional="hide"/>
+                <field name="state" widget="project_task_state_selection"/>
+                <field name="stage_id" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
     <!-- Extend Purchase Order form with Tracking tab -->
     <record id="purchase_order_form_inherit_tracking" model="ir.ui.view">
         <field name="name">purchase.order.form.inherit.tracking</field>
@@ -13,12 +31,24 @@
                        options="{'no_create': True, 'no_open': True}"
                        readonly="state in ('purchase', 'done', 'cancel')"
                        context="{'show_purchase_templates': True}"/>
+                <field name="tracking_stage_id"
+                       readonly="1"
+                       options="{'no_open': True}"
+                       invisible="not tracking_project_id"/>
             </xpath>
+
+            <!-- Hide standard Project field if present (added by project_purchase) -->
+            <xpath expr="//field[@name='project_id']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+
+
 
             <!-- Hidden fields for computations -->
             <xpath expr="//sheet" position="inside">
                 <field name="can_receive_products" invisible="1"/>
                 <field name="tracking_project_id" invisible="1"/>
+                <field name="tracking_stage_ids" invisible="1"/>
             </xpath>
 
             <!-- Add Tracking tab after other tabs -->
@@ -27,13 +57,13 @@
                       invisible="not tracking_project_id">
 
                     <!-- Stage Status Bar at top of tab -->
+                    <field name="tracking_stage_id"
+                           widget="statusbar"
+                           domain="[('id', 'in', tracking_stage_ids)]"
+                           options="{'fold_field': 'fold'}"
+                           readonly="0"/>
+
                     <group>
-                        <group>
-                            <label for="tracking_stage_id" string="Current Stage"/>
-                            <div class="o_row">
-                                <field name="tracking_stage_id" readonly="1" nolabel="1"/>
-                            </div>
-                        </group>
                         <group>
                             <field name="tracking_progress" widget="progressbar"/>
                             <field name="all_tracking_tasks_complete" widget="boolean_toggle" readonly="1"/>
@@ -49,10 +79,14 @@
                                 icon="fa-external-link"/>
                     </group>
 
-                    <separator string="Tasks by Stage"/>
+                    <separator string="Tasks in Current Stage"/>
 
-                    <!-- Tasks list - using default tree view from project module -->
-                    <field name="tracking_task_ids" readonly="0" nolabel="1"/>
+                    <!-- Tasks list - reference the dedicated tree view -->
+                    <field name="current_stage_task_ids"
+                           nolabel="1"
+                           widget="one2many"
+                           mode="list"
+                           context="{'list_view_ref': 'purchase_tracking.view_project_task_list_po_tracking'}"/>
 
                     <!-- Warning when receive is blocked -->
                     <div class="alert alert-warning" role="alert"
