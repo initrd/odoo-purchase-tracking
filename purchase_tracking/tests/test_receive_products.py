@@ -106,21 +106,3 @@ class TestReceiveProducts(TransactionCase):
 
         self.assertFalse(po.all_tracking_tasks_complete)
         self.assertFalse(po.can_receive_products)
-
-    def test_05_progress_calculation(self):
-        """Test tracking progress calculation."""
-        po = self._create_and_confirm_po()
-
-        # 0% initially
-        self.assertEqual(po.tracking_progress, 0.0)
-
-        # Complete one of two tasks = 50%
-        tasks = po.tracking_project_id.task_ids
-        tasks[0].state = '1_done'
-        po.invalidate_recordset(['tracking_progress'])
-        self.assertEqual(po.tracking_progress, 50.0)
-
-        # Complete both = 100%
-        tasks[1].state = '1_done'
-        po.invalidate_recordset(['tracking_progress'])
-        self.assertEqual(po.tracking_progress, 100.0)

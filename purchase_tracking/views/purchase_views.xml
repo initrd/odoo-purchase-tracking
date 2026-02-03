@@ -1,23 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- List view for tasks embedded in PO tracking tab -->
-    <record id="view_project_task_list_po_tracking" model="ir.ui.view">
-        <field name="name">project.task.list.po.tracking</field>
-        <field name="model">project.task</field>
-        <field name="priority">100</field>
-        <field name="arch" type="xml">
-            <list editable="bottom" create="0" delete="0">
-                <field name="priority" widget="priority" optional="hide"/>
-                <field name="name" readonly="1"/>
-                <field name="user_ids" widget="many2many_avatar_user" optional="show"/>
-                <field name="date_deadline" optional="hide"/>
-                <field name="tag_ids" widget="many2many_tags" options="{'color_field': 'color'}" optional="hide"/>
-                <field name="state" widget="project_task_state_selection"/>
-                <field name="stage_id" column_invisible="1"/>
-            </list>
-        </field>
-    </record>
-
     <!-- Extend Purchase Order form with Tracking tab -->
     <record id="purchase_order_form_inherit_tracking" model="ir.ui.view">
         <field name="name">purchase.order.form.inherit.tracking</field>
@@ -79,14 +61,20 @@
                                 icon="fa-external-link"/>
                     </group>
 
-                    <separator string="Tasks in Current Stage"/>
+                    <separator string="Tasks by Stage"/>
 
-                    <!-- Tasks list - reference the dedicated tree view -->
-                    <field name="current_stage_task_ids"
-                           nolabel="1"
-                           widget="one2many"
-                           mode="list"
-                           context="{'list_view_ref': 'purchase_tracking.view_project_task_list_po_tracking'}"/>
+                    <!-- Tasks list - filtered by current stage, with inline editable tree -->
+                    <field name="current_stage_task_ids" nolabel="1">
+                        <tree editable="bottom" create="0" delete="0">
+                            <field name="priority" widget="priority" optional="hide"/>
+                            <field name="name" readonly="1"/>
+                            <field name="user_ids" widget="many2many_avatar_user" optional="show"/>
+                            <field name="date_deadline" optional="hide"/>
+                            <field name="tag_ids" widget="many2many_tags" options="{'color_field': 'color'}" optional="hide"/>
+                            <field name="state" widget="project_task_state_selection"/>
+                            <field name="stage_id" column_invisible="1"/>
+                        </tree>
+                    </field>
 
                     <!-- Warning when receive is blocked -->
                     <div class="alert alert-warning" role="alert"

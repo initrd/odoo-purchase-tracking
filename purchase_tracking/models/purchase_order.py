@@ -40,12 +40,6 @@ class PurchaseOrder(models.Model):
         store=True,
     )
 
-    # Computed: Progress (for display)
-    tracking_progress = fields.Float(
-        string='Tracking Progress',
-        compute='_compute_tracking_progress',
-    )
-
     # Computed: Can receive products?
     can_receive_products = fields.Boolean(
         string='Can Receive Products',
@@ -111,18 +105,6 @@ class PurchaseOrder(models.Model):
                 po.all_tracking_tasks_complete = all(
                     t.state in ('1_done', '1_canceled') for t in tasks
                 )
-
-    @api.depends('tracking_project_id', 'tracking_project_id.task_ids', 'tracking_project_id.task_ids.state')
-    def _compute_tracking_progress(self):
-        """Calculate progress percentage."""
-        for po in self:
-            if not po.tracking_project_id or not po.tracking_project_id.task_ids:
-                po.tracking_progress = 0.0
-                continue
-
-            tasks = po.tracking_project_id.task_ids
-            completed = tasks.filtered(lambda t: t.state in ('1_done', '1_canceled'))
-            po.tracking_progress = (len(completed) / len(tasks)) * 100 if tasks else 0.0
 
     @api.depends('all_tracking_tasks_complete', 'tracking_project_id')
     def _compute_can_receive_products(self):

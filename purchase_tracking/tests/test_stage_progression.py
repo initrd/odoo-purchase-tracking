@@ -2,7 +2,12 @@ from odoo.tests.common import TransactionCase
 
 
 class TestStageProgression(TransactionCase):
-    """Tests for stage progression logic (T-3.x)."""
+    """Tests for stage progression logic (T-3.x).
+    
+    Note: tracking_stage_id is now a manual field that can be set by the user.
+    It is initialized to the first stage on PO confirmation.
+    current_stage_task_ids filters tasks based on the selected stage.
+    """
 
     @classmethod
     def setUpClass(cls):
@@ -82,92 +87,84 @@ class TestStageProgression(TransactionCase):
         return po
 
     def test_01_initial_stage_is_first(self):
-        """T-3.1: Current stage = first stage when all tasks pending."""
+        """T-3.1: Initial stage = first stage (by sequence) on PO confirmation."""
         po = self._create_and_confirm_po()
 
         # Current stage should be Stage 1 (first by sequence)
         self.assertEqual(po.tracking_stage_id.name, 'Stage 1')
 
-    def test_02_complete_stage1_advances_to_stage2(self):
-        """T-3.2: Complete all Stage 1 tasks advances current stage to Stage 2."""
+    def test_02_current_stage_task_ids_filters_by_stage(self):
+        """current_stage_task_ids shows only tasks from selected stage."""
         po = self._create_and_confirm_po()
 
-        # Find and complete Stage 1 tasks
+        # Initial stage is Stage 1
+        self.assertEqual(po.tracking_stage_id.name, 'Stage 1')
+
+        # current_stage_task_ids should show only Stage 1 tasks
+        self.assertEqual(len(po.current_stage_task_ids), 2)
+        for task in po.current_stage_task_ids:
+            self.assertEqual(task.stage_id.name, 'Stage 1')
+
+    def test_03_change_stage_updates_current_stage_task_ids(self):
+        """Changing tracking_stage_id updates current_stage_task_ids."""
+        po = self._create_and_confirm_po()
+
+        # Get the duplicated Stage 2 from the tracking project
+        stage2_in_project = po.tracking_project_id.type_ids.filtered(
+            lambda s: s.name == 'Stage 2'
+        )
+
+        # Change to Stage 2
+        po.tracking_stage_id = stage2_in_project
+
+        # current_stage_task_ids should now show Stage 2 tasks
+        po.invalidate_recordset(['current_stage_task_ids'])
+        self.assertEqual(len(po.current_stage_task_ids), 1)
+        self.assertEqual(po.current_stage_task_ids[0].stage_id.name, 'Stage 2')
+
+    def test_04_all_tasks_complete_calculation(self):
+        """all_tracking_tasks_complete checks ALL tasks, not just current stage."""
+        po = self._create_and_confirm_po()
+
+        # Complete only Stage 1 tasks
         stage1_tasks = po.tracking_project_id.task_ids.filtered(
             lambda t: t.stage_id.name == 'Stage 1'
         )
         for task in stage1_tasks:
             task.state = '1_done'
 
-        # Recompute
-        po.invalidate_recordset(['tracking_stage_id'])
+        po.invalidate_recordset(['all_tracking_tasks_complete'])
 
-        self.assertEqual(po.tracking_stage_id.name, 'Stage 2')
+        # Should still be False because not all tasks are complete
+        self.assertFalse(po.all_tracking_tasks_complete)
 
-    def test_03_cancelled_task_excluded_from_completion_check(self):
-        """T-3.3: Cancelled tasks don't block stage completion."""
+    def test_05_cancelled_task_counts_as_complete(self):
+        """Cancelled tasks don't block all_tracking_tasks_complete."""
         po = self._create_and_confirm_po()
 
-        stage1_tasks = po.tracking_project_id.task_ids.filtered(
-            lambda t: t.stage_id.name == 'Stage 1'
-        )
-        # Complete one, cancel the other
-        stage1_tasks[0].state = '1_done'
-        stage1_tasks[1].state = '1_canceled'
+        # Complete all tasks (mix of done and cancelled)
+        for i, task in enumerate(po.tracking_project_id.task_ids):
+            if i % 2 == 0:
+                task.state = '1_done'
+            else:
+                task.state = '1_canceled'
 
-        po.invalidate_recordset(['tracking_stage_id'])
+        po.invalidate_recordset(['all_tracking_tasks_complete'])
 
-        # Should advance to Stage 2
-        self.assertEqual(po.tracking_stage_id.name, 'Stage 2')
+        self.assertTrue(po.all_tracking_tasks_complete)
 
-    def test_04_mix_of_done_and_cancelled(self):
-        """T-3.4: Mix of Done and Cancelled completes stage correctly."""
+    def test_06_manual_stage_change_persists(self):
+        """tracking_stage_id can be manually changed and persists."""
         po = self._create_and_confirm_po()
 
-        # Complete all Stage 1 tasks (mix of done/cancelled)
-        stage1_tasks = po.tracking_project_id.task_ids.filtered(
-            lambda t: t.stage_id.name == 'Stage 1'
+        # Get Stage 3 from tracking project
+        stage3_in_project = po.tracking_project_id.type_ids.filtered(
+            lambda s: s.name == 'Stage 3'
         )
-        stage1_tasks[0].state = '1_done'
-        stage1_tasks[1].state = '1_canceled'
 
-        # Complete Stage 2
-        stage2_tasks = po.tracking_project_id.task_ids.filtered(
-            lambda t: t.stage_id.name == 'Stage 2'
-        )
-        stage2_tasks[0].state = '1_done'
+        # Manually set to Stage 3
+        po.tracking_stage_id = stage3_in_project
 
+        # Read back and verify
         po.invalidate_recordset(['tracking_stage_id'])
-
-        # Should be on Stage 3 now
-        self.assertEqual(po.tracking_stage_id.name, 'Stage 3')
-
-    def test_05_incomplete_middle_stage(self):
-        """T-3.5: Incomplete task in middle stage = current stage is that stage."""
-        po = self._create_and_confirm_po()
-
-        # Complete all Stage 1 tasks
-        stage1_tasks = po.tracking_project_id.task_ids.filtered(
-            lambda t: t.stage_id.name == 'Stage 1'
-        )
-        for task in stage1_tasks:
-            task.state = '1_done'
-
-        # Leave Stage 2 incomplete
-        po.invalidate_recordset(['tracking_stage_id'])
-
-        # Current stage should be Stage 2
-        self.assertEqual(po.tracking_stage_id.name, 'Stage 2')
-
-    def test_06_all_complete_shows_last_stage(self):
-        """When all tasks complete, current stage = last stage."""
-        po = self._create_and_confirm_po()
-
-        # Complete all tasks
-        for task in po.tracking_project_id.task_ids:
-            task.state = '1_done'
-
-        po.invalidate_recordset(['tracking_stage_id'])
-
-        # Should show last stage
         self.assertEqual(po.tracking_stage_id.name, 'Stage 3')

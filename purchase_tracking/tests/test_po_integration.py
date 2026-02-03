@@ -99,7 +99,17 @@ class TestPOIntegration(TransactionCase):
 
         self.assertEqual(po.tracking_project_id.purchase_order_id, po)
 
-    def test_04_tasks_duplicated(self):
+    def test_04_initial_stage_set_on_confirm(self):
+        """Initial tracking_stage_id is set to first stage on confirmation."""
+        po = self._create_po(self.template)
+        po.button_confirm()
+
+        # tracking_stage_id should be set to first stage (by sequence)
+        self.assertTrue(po.tracking_stage_id)
+        # First stage in our template is Stage 1 - PO Made (sequence=1)
+        self.assertEqual(po.tracking_stage_id.sequence, 1)
+
+    def test_05_tasks_duplicated(self):
         """T-2.5: All template tasks are duplicated."""
         po = self._create_po(self.template)
         po.button_confirm()
@@ -107,7 +117,7 @@ class TestPOIntegration(TransactionCase):
         # Template has 3 tasks
         self.assertEqual(len(po.tracking_project_id.task_ids), 3)
 
-    def test_05_stages_duplicated(self):
+    def test_06_stages_duplicated(self):
         """T-2.6: Template stages are associated with new project."""
         po = self._create_po(self.template)
         po.button_confirm()
@@ -115,7 +125,7 @@ class TestPOIntegration(TransactionCase):
         # Check project has stages
         self.assertTrue(po.tracking_project_id.type_ids)
 
-    def test_06_tasks_assigned_to_requester(self):
+    def test_07_tasks_assigned_to_requester(self):
         """T-2.7: Tasks are assigned to PO requester."""
         po = self._create_po(self.template)
         po.button_confirm()
@@ -124,7 +134,7 @@ class TestPOIntegration(TransactionCase):
         for task in po.tracking_project_id.task_ids:
             self.assertIn(requester, task.user_ids)
 
-    def test_07_template_not_modified(self):
+    def test_08_template_not_modified(self):
         """Template should not be modified when PO is confirmed."""
         original_task_count = len(self.template.task_ids)
         
@@ -136,7 +146,7 @@ class TestPOIntegration(TransactionCase):
         # Template flag still set
         self.assertTrue(self.template.is_purchase_tracking_template)
 
-    def test_08_cancel_po_archives_project(self):
+    def test_09_cancel_po_archives_project(self):
         """T-6.1: Cancel PO archives the tracking project."""
         po = self._create_po(self.template)
         po.button_confirm()
