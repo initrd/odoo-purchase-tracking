@@ -11,7 +11,7 @@
         - Receive Products blocking until all tasks complete
     """,
     'author': 'Your Company',
-    'depends': ['project', 'purchase'],
+    'depends': ['project', 'purchase', 'purchase_stock'],
     'data': [
         'security/ir.model.access.csv',
         'security/security.xml',
