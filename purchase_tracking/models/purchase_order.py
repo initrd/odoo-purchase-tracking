@@ -219,8 +219,9 @@ class PurchaseOrder(models.Model):
                         'original_stage_id': task.stage_id.id,
                     })
                 
-                # view_stage_id is left empty - falls back to tracking_stage_id
-                # so users see the current progress stage by default
+                # Initialize view_stage_id to first stage for statusbar display
+                if new_project.type_ids:
+                    po.view_stage_id = new_project.type_ids.sorted('sequence')[0]
 
         return super().button_confirm()
 
