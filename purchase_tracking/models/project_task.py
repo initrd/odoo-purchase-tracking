@@ -31,7 +31,11 @@ class ProjectTask(models.Model):
         1. Only tasks in the current stage can be modified
         2. Only assigned user or Purchase Manager can change state
         """
-        if 'state' in vals:
+        # Restriction applies if modifying core task fields
+        # (excludes technical fields like messages, followers, etc.)
+        restricted_fields = {'state', 'name', 'description', 'user_ids', 'date_deadline', 'tag_ids', 'priority'}
+        
+        if any(f in vals for f in restricted_fields):
             for task in self:
                 po = task.project_id.purchase_order_id
                 # Only enforce restrictions for purchase tracking tasks
@@ -51,14 +55,15 @@ class ProjectTask(models.Model):
                             )
                 
                 # Check 2: Only assigned user or manager can change state
-                current_user = self.env.user
-                is_assigned = current_user in task.user_ids
-                is_manager = current_user.has_group('purchase.group_purchase_manager')
-                
-                if not is_assigned and not is_manager:
-                    raise AccessError(
-                        "Only the assigned user or a Purchase Manager can "
-                        "change the state of this task."
-                    )
+                if 'state' in vals:
+                    current_user = self.env.user
+                    is_assigned = current_user in task.user_ids
+                    is_manager = current_user.has_group('purchase.group_purchase_manager')
+                    
+                    if not is_assigned and not is_manager:
+                        raise AccessError(
+                            "Only the assigned user or a Purchase Manager can "
+                            "change the state of this task."
+                        )
         
         return super().write(vals)
