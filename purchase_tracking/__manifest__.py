@@ -20,6 +20,7 @@
         'views/project_views.xml',
         'views/purchase_views.xml',
         'views/approval_views.xml',
+        'data/ir_cron_data.xml',
     ],
     'demo': [
         'demo/demo_data.xml',

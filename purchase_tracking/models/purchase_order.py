@@ -109,10 +109,59 @@ class PurchaseOrder(models.Model):
     
     # Computed: Current stage tasks complete?
     current_stage_tasks_complete = fields.Boolean(
-        string='Current Stage Complete',
-        compute='_compute_current_stage_tasks_complete',
+        compute='_compute_stage_tasks_status',
+        string="Current Stage Complete",
+        help="True if all tasks in the current tracking stage are done.",
         store=True,
     )
+    
+    all_tracking_tasks_complete = fields.Boolean(
+        compute='_compute_tracking_tasks_complete',
+        string="All Tasks Complete",
+        store=True,
+    )
+    
+    can_receive_products = fields.Boolean(
+        compute='_compute_can_receive_products',
+        string="Ready to Receive",
+    )
+    
+    is_project_archived = fields.Boolean(
+        compute='_compute_is_project_archived',
+        string="Project Archived",
+    )
+    
+    @api.depends('tracking_project_id', 'tracking_project_id.active')
+    def _compute_is_project_archived(self):
+        for po in self:
+            # Access project ignoring active_test to check its real state
+            project = po.with_context(active_test=False).tracking_project_id
+            po.is_project_archived = bool(project) and not project.active
+
+    @api.depends('tracking_project_id.task_ids.stage_id', 'tracking_stage_id')
+    def _compute_stage_tasks_status(self):
+        """Check if all tasks in the current stage are complete."""
+        Task = self.env['project.task'].with_context(active_test=False)
+        for po in self:
+            project = po.with_context(active_test=False).tracking_project_id
+            if not project or not po.tracking_stage_id:
+                po.current_stage_tasks_complete = False
+                continue
+            
+            # Get tasks in current stage
+            stage_tasks = Task.search([
+                ('project_id', '=', project.id),
+                ('original_stage_id', '=', po.tracking_stage_id.id),
+            ])
+            
+            if not stage_tasks:
+                # No tasks in this stage means it's "complete" for task purposes
+                po.current_stage_tasks_complete = True
+            else:
+                # All tasks must be Done or Cancelled
+                po.current_stage_tasks_complete = all(
+                    t.state in ('1_done', '1_canceled') for t in stage_tasks
+                )
 
     @api.depends(
         'tracking_project_id',
@@ -129,17 +178,18 @@ class PurchaseOrder(models.Model):
         """Compute current stage as the first stage with incomplete tasks or pending approval."""
         Task = self.env['project.task'].with_context(active_test=False)
         for po in self:
-            if not po.tracking_project_id:
+            project = po.with_context(active_test=False).tracking_project_id
+            if not project:
                 po.tracking_stage_id = False
                 continue
             
-            stages = po.tracking_project_id.type_ids.sorted('sequence')
+            stages = project.type_ids.sorted('sequence')
             current_stage = False
             
             for stage in stages:
                 # 1. Check if tasks in this stage are complete
                 stage_tasks = Task.search([
-                    ('project_id', '=', po.tracking_project_id.id),
+                    ('project_id', '=', project.id),
                     ('original_stage_id', '=', stage.id),
                 ])
                 
@@ -179,7 +229,7 @@ class PurchaseOrder(models.Model):
         
         Uses view_stage_id to filter, falling back to tracking_stage_id if not set.
         """
-        Task = self.env['project.task'].with_context(active_test=False)
+        Task = self.env['project.task']
         for po in self:
             # Use view_stage_id if set, otherwise fall back to tracking_stage_id
             stage_to_view = po.view_stage_id or po.tracking_stage_id
@@ -191,7 +241,7 @@ class PurchaseOrder(models.Model):
                 ])
                 po.current_stage_task_ids = all_tasks
             else:
-                po.current_stage_task_ids = Task
+                po.current_stage_task_ids = Task.browse()
 
     def _inverse_current_stage_task_ids(self):
         """Allow writes to tasks through the computed field."""
@@ -414,6 +464,13 @@ class PurchaseOrder(models.Model):
         
         # Invalidate cache to recompute tracking_stage_id
         self.invalidate_recordset(['tracking_stage_id', 'current_stage_tasks_complete'])
+
+    def action_reset_view_stage(self):
+        """Reset the view stage to match the current actual tracking stage."""
+        self.ensure_one()
+        if self.tracking_stage_id:
+            self.view_stage_id = self.tracking_stage_id
+            return True
 
     def action_view_approval_history(self):
         """Open the approval history for this PO."""

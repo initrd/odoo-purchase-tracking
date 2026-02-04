@@ -48,14 +48,34 @@
                     <field name="current_stage_tasks_complete" invisible="1"/>
                     <field name="all_tracking_tasks_complete" invisible="1"/>
 
+                    <!-- Archived Project Warning -->
+                    <div class="alert alert-warning d-flex align-items-center mb-3" 
+                         role="alert" 
+                         invisible="not is_project_archived">
+                        <i class="fa fa-archive me-2"/>
+                        <span class="flex-grow-1">Tracking project is archived. Unarchive it or click View Project to see tasks.</span>
+                        <button name="action_view_tracking_project" 
+                                type="object" 
+                                string="View Project" 
+                                class="btn btn-warning btn-sm"/>
+                    </div>
+
                     <!-- Tracking Header: Status Bar + Actions -->
-                    <div class="d-flex align-items-center mb-3 gap-2 flex-wrap justify-content-between">
-                        <!-- Status Bar (Auto width) -->
-                        <field name="view_stage_id"
-                               widget="statusbar"
-                               domain="[('id', 'in', tracking_stage_ids)]"
-                               options="{'clickable': '1', 'fold_field': 'fold'}"
-                               class="w-auto"/>
+                    <div class="d-flex align-items-center mb-3 gap-2 flex-wrap justify-content-between"
+                         invisible="is_project_archived">
+                        <!-- Left Group: Status Bar + Refresh -->
+                        <div class="d-flex align-items-center gap-1">
+                            <field name="view_stage_id"
+                                   widget="statusbar"
+                                   domain="[('id', 'in', tracking_stage_ids)]"
+                                   options="{'clickable': '1', 'fold_field': 'fold'}"
+                                   class="w-auto"/>
+                            <button name="action_reset_view_stage"
+                                    type="object"
+                                    icon="fa-refresh"
+                                    class="btn btn-link text-muted px-2"
+                                    title="Reset to Current Stage"/>
+                        </div>
 
                         <!-- Actions Group (aligned right via justify-content-between) -->
                         <div class="d-flex align-items-center gap-2">
@@ -88,15 +108,16 @@
                     <!-- Tasks filtered by view stage, including archived (done) tasks -->
                     <field name="current_stage_task_ids" 
                            nolabel="1"
-                           context="{'active_test': False}">
+                           context="{'active_test': False}"
+                           invisible="is_project_archived">
                         <list create="0" delete="0">
+                            <field name="priority" widget="priority" optional="show"/>
                             <field name="state" widget="project_task_state_selection"/>
                             <field name="name"/>
                             <field name="description" string="Description" optional="show"/>
                             <field name="user_ids" widget="many2many_avatar_user" optional="show"/>
                             <field name="date_deadline" optional="hide"/>
                             <field name="tag_ids" widget="many2many_tags" options="{'color_field': 'color'}" optional="hide"/>
-                            <field name="priority" widget="priority" optional="hide"/>
                         </list>
                         <!-- Custom Form View for Tracking Tasks -->
                         <form string="Tracking Task">

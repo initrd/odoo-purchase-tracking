@@ -104,7 +104,11 @@ class PurchaseTrackingApproval(models.Model):
         # Notify the requester
         self._notify_requester_approved()
         
-        return True
+        # Reload the view to reflect stage changes immediately
+        return {
+            'type': 'ir.actions.client',
+            'tag': 'reload',
+        }
 
     def action_reject(self):
         """Reject the stage transition. Opens wizard for rejection reason."""

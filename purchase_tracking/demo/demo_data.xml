@@ -29,26 +29,31 @@
         <!-- Tasks for Stage 1: PO Made -->
         <record id="task_advance" model="project.task">
             <field name="name">Process advance payment</field>
+            <field name="description">Initiate and verify the advance payment to the supplier according to the agreed payment terms. Ensure the transaction is recorded in the accounting system.</field>
             <field name="project_id" ref="demo_project_purchase_template"/>
             <field name="stage_id" ref="demo_stage_po_made"/>
         </record>
         <record id="task_artwork" model="project.task">
             <field name="name">Finalize product artwork</field>
+            <field name="description">Review, approve, and finalize all product artwork files. Ensure they meet the printing specifications and branding guidelines before production begins.</field>
             <field name="project_id" ref="demo_project_purchase_template"/>
             <field name="stage_id" ref="demo_stage_po_made"/>
         </record>
         <record id="task_shipping_label" model="project.task">
             <field name="name">Prepare shipping labels</field>
+            <field name="description">Generate and verify all necessary shipping labels. Ensure they contain correct addresses, tracking numbers, and compliance information.</field>
             <field name="project_id" ref="demo_project_purchase_template"/>
             <field name="stage_id" ref="demo_stage_po_made"/>
         </record>
         <record id="task_shipping_instructions" model="project.task">
             <field name="name">Send shipping instructions to supplier</field>
+            <field name="description">Communicate detailed shipping instructions to the supplier, including preferred carriers, packaging requirements, and delivery windows.</field>
             <field name="project_id" ref="demo_project_purchase_template"/>
             <field name="stage_id" ref="demo_stage_po_made"/>
         </record>
         <record id="task_tat" model="project.task">
             <field name="name">Confirm turnaround time</field>
+            <field name="description">Obtain and confirm the estimated turnaround time (TAT) from the supplier. Update internal schedules and inform relevant stakeholders.</field>
             <field name="project_id" ref="demo_project_purchase_template"/>
             <field name="stage_id" ref="demo_stage_po_made"/>
         </record>
@@ -56,41 +61,49 @@
         <!-- Tasks for Stage 2: Order Processed -->
         <record id="task_branding" model="project.task">
             <field name="name">Verify branding samples</field>
+            <field name="description">Inspect branding samples (logos, colors, placements) to ensure they match approved designs. Approve or request revisions as needed.</field>
             <field name="project_id" ref="demo_project_purchase_template"/>
             <field name="stage_id" ref="demo_stage_order_processed"/>
         </record>
         <record id="task_proof_box" model="project.task">
             <field name="name">Approve box design</field>
+            <field name="description">Review the packaging box design for structural integrity and visual appeal. Confirm all text and regulatory markings are correct.</field>
             <field name="project_id" ref="demo_project_purchase_template"/>
             <field name="stage_id" ref="demo_stage_order_processed"/>
         </record>
         <record id="task_proof_manual" model="project.task">
             <field name="name">Approve user manual</field>
+            <field name="description">Check the user manual for accuracy, clarity, and completeness. Ensure all instructions, warnings, and warranty information are included.</field>
             <field name="project_id" ref="demo_project_purchase_template"/>
             <field name="stage_id" ref="demo_stage_order_processed"/>
         </record>
         <record id="task_proof_accessories" model="project.task">
             <field name="name">Verify accessories</field>
+            <field name="description">Inspect all included accessories (cables, adapters, etc.) for quality and compatibility. confirm they match the product specifications.</field>
             <field name="project_id" ref="demo_project_purchase_template"/>
             <field name="stage_id" ref="demo_stage_order_processed"/>
         </record>
         <record id="task_packing_details" model="project.task">
             <field name="name">Confirm packing specifications</field>
+            <field name="description">Validate the packing details, including carton dimensions, weight, and palletization. Ensure they meet shipping and warehousing requirements.</field>
             <field name="project_id" ref="demo_project_purchase_template"/>
             <field name="stage_id" ref="demo_stage_order_processed"/>
         </record>
         <record id="task_lot_barcode" model="project.task">
             <field name="name">Generate/verify lot barcodes</field>
+            <field name="description">Create or verify lot numbers and barcodes for the production run. Ensure they are scannable and correctly associated with the product data.</field>
             <field name="project_id" ref="demo_project_purchase_template"/>
             <field name="stage_id" ref="demo_stage_order_processed"/>
         </record>
         <record id="task_quantity_check" model="project.task">
             <field name="name">Pre-shipment quantity verification</field>
+            <field name="description">Perform a count of the goods ready for shipment. Verify that the quantities match the purchase order and packing list.</field>
             <field name="project_id" ref="demo_project_purchase_template"/>
             <field name="stage_id" ref="demo_stage_order_processed"/>
         </record>
         <record id="task_quality_check" model="project.task">
             <field name="name">Pre-shipment quality inspection</field>
+            <field name="description">Conduct a quality control inspection on a sample of the goods. Check for defects, functionality, and adherence to quality standards.</field>
             <field name="project_id" ref="demo_project_purchase_template"/>
             <field name="stage_id" ref="demo_stage_order_processed"/>
         </record>
@@ -98,66 +111,79 @@
         <!-- Tasks for Stage 3: Order Ready -->
         <record id="task_balance_payment" model="project.task">
             <field name="name">Process remaining payment</field>
+            <field name="description">Arrange for the transfer of the remaining balance to the supplier upon successful completion of pre-shipment checks.</field>
             <field name="project_id" ref="demo_project_purchase_template"/>
             <field name="stage_id" ref="demo_stage_order_ready"/>
         </record>
         <record id="task_packing_list" model="project.task">
             <field name="name">Receive and verify packing list</field>
+            <field name="description">Obtain the final packing list from the supplier. Cross-check it against the order to ensure all items are accounted for.</field>
             <field name="project_id" ref="demo_project_purchase_template"/>
             <field name="stage_id" ref="demo_stage_order_ready"/>
         </record>
         <record id="task_wh_address" model="project.task">
             <field name="name">Confirm warehouse address</field>
+            <field name="description">Verify the destination warehouse address and contact details. Provide this information to the freight forwarder.</field>
             <field name="project_id" ref="demo_project_purchase_template"/>
             <field name="stage_id" ref="demo_stage_order_ready"/>
         </record>
         <record id="task_track_wh" model="project.task">
             <field name="name">Track shipment to warehouse</field>
+            <field name="description">Monitor the shipment's progress from the supplier to the warehouse. Update the estimated arrival time as needed.</field>
             <field name="project_id" ref="demo_project_purchase_template"/>
             <field name="stage_id" ref="demo_stage_order_ready"/>
         </record>
         <record id="task_wh_ship" model="project.task">
             <field name="name">Coordinate warehouse to shipping</field>
+            <field name="description">Liaise between the warehouse team and the shipping provider to ensure a smooth handover of goods.</field>
             <field name="project_id" ref="demo_project_purchase_template"/>
             <field name="stage_id" ref="demo_stage_order_ready"/>
         </record>
         <record id="task_container" model="project.task">
             <field name="name">Record container information</field>
+            <field name="description">Log the container number, seal number, and vessel details for tracking and insurance purposes.</field>
             <field name="project_id" ref="demo_project_purchase_template"/>
             <field name="stage_id" ref="demo_stage_order_ready"/>
         </record>
         <record id="task_billing" model="project.task">
             <field name="name">Verify billing documentation</field>
+            <field name="description">Review the commercial invoice and other billing documents for accuracy. Ensure they align with the agreed Incoterms.</field>
             <field name="project_id" ref="demo_project_purchase_template"/>
             <field name="stage_id" ref="demo_stage_order_ready"/>
         </record>
         <record id="task_customs_track" model="project.task">
             <field name="name">Track customs processing</field>
+            <field name="description">Follow the progress of customs clearance. Address any queries or requests for additional information promptly.</field>
             <field name="project_id" ref="demo_project_purchase_template"/>
             <field name="stage_id" ref="demo_stage_order_ready"/>
         </record>
         <record id="task_customs_dock" model="project.task">
             <field name="name">Monitor customs docking</field>
+            <field name="description">Keep track of the shipment's status at the port of entry. Ensure timely pickup to avoid demurrage charges.</field>
             <field name="project_id" ref="demo_project_purchase_template"/>
             <field name="stage_id" ref="demo_stage_order_ready"/>
         </record>
         <record id="task_customs_clear" model="project.task">
             <field name="name">Complete customs clearance</field>
+            <field name="description">Ensure all customs duties and taxes are paid and the goods are released for final delivery.</field>
             <field name="project_id" ref="demo_project_purchase_template"/>
             <field name="stage_id" ref="demo_stage_order_ready"/>
         </record>
         <record id="task_dispatch" model="project.task">
             <field name="name">Local dispatch handling</field>
+            <field name="description">Arrange for local transportation from the port/airport to the warehouse. Confirm the delivery schedule.</field>
             <field name="project_id" ref="demo_project_purchase_template"/>
             <field name="stage_id" ref="demo_stage_order_ready"/>
         </record>
         <record id="task_local_billing" model="project.task">
             <field name="name">Process local billing</field>
+            <field name="description">Handle payments for local handling charges, transportation fees, and any other domestic costs.</field>
             <field name="project_id" ref="demo_project_purchase_template"/>
             <field name="stage_id" ref="demo_stage_order_ready"/>
         </record>
         <record id="task_penalty" model="project.task">
             <field name="name">Record any penalties if applicable</field>
+            <field name="description">Document any penalties for late delivery or non-compliance. Deduct these from the final payment if appropriate.</field>
             <field name="project_id" ref="demo_project_purchase_template"/>
             <field name="stage_id" ref="demo_stage_order_ready"/>
         </record>
@@ -165,26 +191,31 @@
         <!-- Tasks for Stage 4: Goods Received -->
         <record id="task_purchase_bill" model="project.task">
             <field name="name">Process purchase bill</field>
+            <field name="description">Enter the supplier's final bill into the system. Match it with the purchase order and goods receipt.</field>
             <field name="project_id" ref="demo_project_purchase_template"/>
             <field name="stage_id" ref="demo_stage_goods_received"/>
         </record>
         <record id="task_final_qty" model="project.task">
             <field name="name">Final quantity verification</field>
+            <field name="description">Perform a detailed count of the received goods at the warehouse. Report any discrepancies immediately.</field>
             <field name="project_id" ref="demo_project_purchase_template"/>
             <field name="stage_id" ref="demo_stage_goods_received"/>
         </record>
         <record id="task_color_check" model="project.task">
             <field name="name">Color/appearance verification</field>
+            <field name="description">Check the actual products against the approved samples for color and finish consistency.</field>
             <field name="project_id" ref="demo_project_purchase_template"/>
             <field name="stage_id" ref="demo_stage_goods_received"/>
         </record>
         <record id="task_final_details" model="project.task">
             <field name="name">Final specifications check</field>
+            <field name="description">Conduct a comprehensive check of all product specifications against the order requirements one last time.</field>
             <field name="project_id" ref="demo_project_purchase_template"/>
             <field name="stage_id" ref="demo_stage_goods_received"/>
         </record>
         <record id="task_wh_inward" model="project.task">
             <field name="name">Complete warehouse inward entry</field>
+            <field name="description">Formally record the goods into the warehouse inventory system. Update stock levels and bin locations.</field>
             <field name="project_id" ref="demo_project_purchase_template"/>
             <field name="stage_id" ref="demo_stage_goods_received"/>
         </record>
