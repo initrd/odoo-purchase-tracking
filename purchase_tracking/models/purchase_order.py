@@ -5,12 +5,11 @@ from odoo.exceptions import UserError
 class PurchaseOrder(models.Model):
     _inherit = 'purchase.order'
 
-    # Template selection (mandatory for RFQ)
+    # Template selection (validated on confirmation)
     tracking_template_id = fields.Many2one(
         'project.project',
         string='Tracking Template',
         domain="[('is_purchase_tracking_template', '=', True), '|', ('company_id', '=', False), ('company_id', '=', company_id)]",
-        required=True,
         copy=True,
         readonly=False,
         help='Select a project template for tracking this purchase order.',

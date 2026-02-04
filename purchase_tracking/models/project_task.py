@@ -25,23 +25,40 @@ class ProjectTask(models.Model):
     )
 
     def write(self, vals):
-        """Restrict task state changes to assigned user or Purchase Manager.
+        """Restrict task changes based on stage and user permissions.
         
-        Also triggers auto-advance to next stage if all tasks in current stage are complete.
+        Rules:
+        1. Only tasks in the current stage can be modified
+        2. Only assigned user or Purchase Manager can change state
         """
         if 'state' in vals:
             for task in self:
-                # Only enforce restriction for purchase tracking tasks
-                if task.project_id.purchase_order_id:
-                    current_user = self.env.user
-                    is_assigned = current_user in task.user_ids
-                    is_manager = current_user.has_group('purchase.group_purchase_manager')
-                    
-                    if not is_assigned and not is_manager:
-                        raise AccessError(
-                            "Only the assigned user or a Purchase Manager can "
-                            "change the state of this task."
-                        )
+                po = task.project_id.purchase_order_id
+                # Only enforce restrictions for purchase tracking tasks
+                if not po:
+                    continue
+                
+                # Check 1: Task must be in the current stage
+                if task.original_stage_id and po.tracking_stage_id:
+                    if task.original_stage_id != po.tracking_stage_id:
+                        current_user = self.env.user
+                        is_manager = current_user.has_group('purchase.group_purchase_manager')
+                        if not is_manager:
+                            raise AccessError(
+                                f"You can only modify tasks in the current stage "
+                                f"({po.tracking_stage_id.name}). This task belongs to "
+                                f"'{task.original_stage_id.name}'."
+                            )
+                
+                # Check 2: Only assigned user or manager can change state
+                current_user = self.env.user
+                is_assigned = current_user in task.user_ids
+                is_manager = current_user.has_group('purchase.group_purchase_manager')
+                
+                if not is_assigned and not is_manager:
+                    raise AccessError(
+                        "Only the assigned user or a Purchase Manager can "
+                        "change the state of this task."
+                    )
         
         return super().write(vals)
-
