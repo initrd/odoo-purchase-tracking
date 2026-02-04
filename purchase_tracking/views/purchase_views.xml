@@ -41,11 +41,49 @@
                 <page string="Tracking" name="tracking"
                       invisible="not tracking_project_id">
 
-                    <!-- View Stage selector - for browsing tasks from any stage -->
-                    <field name="view_stage_id"
-                           widget="statusbar"
-                           domain="[('id', 'in', tracking_stage_ids)]"
-                           options="{'clickable': '1', 'fold_field': 'fold'}"/>
+                    <!-- Hidden fields for approval workflow -->
+                    <field name="approval_pending" invisible="1"/>
+                    <field name="can_request_approval" invisible="1"/>
+                    <field name="pending_approval_id" invisible="1"/>
+                    <field name="current_stage_tasks_complete" invisible="1"/>
+                    <field name="all_tracking_tasks_complete" invisible="1"/>
+
+                    <!-- Tracking Header: Status Bar + Actions -->
+                    <div class="d-flex align-items-center mb-3 gap-2 flex-wrap justify-content-between">
+                        <!-- Status Bar (Auto width) -->
+                        <field name="view_stage_id"
+                               widget="statusbar"
+                               domain="[('id', 'in', tracking_stage_ids)]"
+                               options="{'clickable': '1', 'fold_field': 'fold'}"
+                               class="w-auto"/>
+
+                        <!-- Actions Group (aligned right via justify-content-between) -->
+                        <div class="d-flex align-items-center gap-2">
+                            <!-- Request Button -->
+                            <button name="action_request_approval"
+                                    type="object"
+                                    class="btn btn-primary text-nowrap"
+                                    icon="fa-paper-plane"
+                                    string="Request Stage Approval"
+                                    invisible="not can_request_approval"/>
+                            
+                            <!-- Pending Approval Actions -->
+                            <div class="d-flex align-items-center gap-1" 
+                                 invisible="not approval_pending">
+                                <span class="text-muted fst-italic me-2"><i class="fa fa-clock-o"/> Pending Approval</span>
+                                <button name="action_approve_stage"
+                                        type="object"
+                                        class="btn btn-primary btn-sm"
+                                        string="Approve"
+                                        groups="purchase.group_purchase_manager"/>
+                                <button name="action_reject_stage"
+                                        type="object"
+                                        class="btn btn-secondary btn-sm"
+                                        string="Reject"
+                                        groups="purchase.group_purchase_manager"/>
+                            </div>
+                        </div>
+                    </div>
 
                     <!-- Tasks filtered by view stage, including archived (done) tasks -->
                     <field name="current_stage_task_ids" 
@@ -67,6 +105,32 @@
                          invisible="can_receive_products or state != 'purchase'">
                         <i class="fa fa-lock"/> Complete all tracking tasks before receiving products.
                     </div>
+
+                    <!-- Approval History Section -->
+                    <group string="Approval History" 
+                           invisible="not approval_ids">
+                        <field name="approval_ids" nolabel="1" readonly="1">
+                            <list create="0" delete="0" edit="0">
+                                <field name="from_stage_id"/>
+                                <field name="to_stage_id"/>
+                                <field name="state" 
+                                       decoration-success="state == 'approved'"
+                                       decoration-danger="state == 'rejected'"
+                                       decoration-info="state == 'pending'"
+                                       widget="badge"/>
+                                <field name="requested_by"/>
+                                <field name="request_date"/>
+                                <field name="decision_by"/>
+                                <field name="decision_date"/>
+                                <field name="rejection_reason" optional="show"/>
+                            </list>
+                        </field>
+                        <button name="action_view_approval_history"
+                                type="object"
+                                string="View Full History"
+                                class="btn-link"
+                                icon="fa-history"/>
+                    </group>
 
                 </page>
             </xpath>

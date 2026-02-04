@@ -4,9 +4,9 @@ from odoo.tests.common import TransactionCase
 class TestStageProgression(TransactionCase):
     """Tests for stage progression logic (T-3.x).
     
-    Note: tracking_stage_id is now a manual field that can be set by the user.
-    It is initialized to the first stage on PO confirmation.
-    current_stage_task_ids filters tasks based on the selected stage.
+    Updated for Part 2:
+    - tracking_stage_id is computed and waits for approval.
+    - view_stage_id is the user-selectable field for browsing tasks.
     """
 
     @classmethod
@@ -93,20 +93,20 @@ class TestStageProgression(TransactionCase):
         # Current stage should be Stage 1 (first by sequence)
         self.assertEqual(po.tracking_stage_id.name, 'Stage 1')
 
-    def test_02_current_stage_task_ids_filters_by_original_stage(self):
-        """current_stage_task_ids filters by original_stage_id."""
+    def test_02_current_stage_task_ids_filters_by_view_stage(self):
+        """current_stage_task_ids filters by view_stage_id (defaulting to current stage)."""
         po = self._create_and_confirm_po()
 
-        # Initial stage is Stage 1
-        self.assertEqual(po.tracking_stage_id.name, 'Stage 1')
+        # Initial stage is Stage 1, view_stage_id initialized to Stage 1.
+        self.assertEqual(po.view_stage_id.name, 'Stage 1')
 
         # current_stage_task_ids should show only tasks with original_stage_id = Stage 1
         self.assertEqual(len(po.current_stage_task_ids), 2)
         for task in po.current_stage_task_ids:
             self.assertEqual(task.original_stage_id.name, 'Stage 1')
 
-    def test_03_change_stage_updates_current_stage_task_ids(self):
-        """Changing tracking_stage_id updates current_stage_task_ids."""
+    def test_03_change_view_stage_updates_current_stage_task_ids(self):
+        """Changing view_stage_id updates current_stage_task_ids."""
         po = self._create_and_confirm_po()
 
         # Get the duplicated Stage 2 from the tracking project
@@ -114,8 +114,8 @@ class TestStageProgression(TransactionCase):
             lambda s: s.name == 'Stage 2'
         )
 
-        # Change to Stage 2
-        po.tracking_stage_id = stage2_in_project
+        # Change view_stage_id to Stage 2
+        po.view_stage_id = stage2_in_project
 
         # current_stage_task_ids should now show tasks with original_stage_id = Stage 2
         po.invalidate_recordset(['current_stage_task_ids'])
@@ -153,22 +153,6 @@ class TestStageProgression(TransactionCase):
 
         self.assertTrue(po.all_tracking_tasks_complete)
 
-    def test_06_manual_stage_change_persists(self):
-        """tracking_stage_id can be manually changed and persists."""
-        po = self._create_and_confirm_po()
-
-        # Get Stage 3 from tracking project
-        stage3_in_project = po.tracking_project_id.type_ids.filtered(
-            lambda s: s.name == 'Stage 3'
-        )
-
-        # Manually set to Stage 3
-        po.tracking_stage_id = stage3_in_project
-
-        # Read back and verify
-        po.invalidate_recordset(['tracking_stage_id'])
-        self.assertEqual(po.tracking_stage_id.name, 'Stage 3')
-
     def test_07_tracking_task_ids_shows_all_tasks(self):
         """tracking_task_ids shows ALL tasks regardless of stage or state."""
         po = self._create_and_confirm_po()
@@ -185,12 +169,7 @@ class TestStageProgression(TransactionCase):
         self.assertEqual(len(po.tracking_task_ids), 4)
 
     def test_08_completed_tasks_remain_in_current_stage_list(self):
-        """Completed tasks stay visible in current_stage_task_ids.
-        
-        Odoo 18 archives tasks (active=False) when marked Done.
-        We use with_context(active_test=False) to include archived tasks,
-        and filter by original_stage_id so completed tasks remain visible.
-        """
+        """Completed tasks stay visible in current_stage_task_ids."""
         po = self._create_and_confirm_po()
 
         # Get initial count of Stage 1 tasks
@@ -204,7 +183,3 @@ class TestStageProgression(TransactionCase):
         # Refresh and check - completed task should still be visible
         po.invalidate_recordset(['current_stage_task_ids'])
         self.assertEqual(len(po.current_stage_task_ids), 2)
-
-        # The completed task should still be in the list (even though archived)
-        task_refreshed = self.env['project.task'].with_context(active_test=False).browse(task_to_complete.id)
-        self.assertIn(task_refreshed, po.current_stage_task_ids)

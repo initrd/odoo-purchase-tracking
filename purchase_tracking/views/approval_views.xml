@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Approval Request Form View -->
+    <record id="purchase_tracking_approval_form" model="ir.ui.view">
+        <field name="name">purchase.tracking.approval.form</field>
+        <field name="model">purchase.tracking.approval</field>
+        <field name="arch" type="xml">
+            <form string="Approval Request">
+                <header>
+                    <button name="action_approve"
+                            type="object"
+                            string="Approve"
+                            class="btn-success"
+                            invisible="state != 'pending'"
+                            groups="purchase.group_purchase_manager"/>
+                    <button name="action_reject"
+                            type="object"
+                            string="Reject"
+                            class="btn-danger"
+                            invisible="state != 'pending'"
+                            groups="purchase.group_purchase_manager"/>
+                    <field name="state" widget="statusbar" statusbar_visible="pending,approved,rejected"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="display_name" readonly="1"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group string="Request Details">
+                            <field name="purchase_order_id" readonly="1"/>
+                            <field name="from_stage_id" readonly="1"/>
+                            <field name="to_stage_id" readonly="1"/>
+                            <field name="requested_by" readonly="1"/>
+                            <field name="request_date" readonly="1"/>
+                        </group>
+                        <group string="Decision">
+                            <field name="decision_by" readonly="1"/>
+                            <field name="decision_date" readonly="1"/>
+                            <field name="rejection_reason" readonly="1"
+                                   invisible="state != 'rejected'"/>
+                        </group>
+                    </group>
+                    <group string="Notes">
+                        <field name="notes" nolabel="1" placeholder="Add any notes here..."/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- Approval Request List View -->
+    <record id="purchase_tracking_approval_list" model="ir.ui.view">
+        <field name="name">purchase.tracking.approval.list</field>
+        <field name="model">purchase.tracking.approval</field>
+        <field name="arch" type="xml">
+            <list string="Approval Requests"
+                  decoration-info="state == 'pending'"
+                  decoration-success="state == 'approved'"
+                  decoration-danger="state == 'rejected'">
+                <field name="purchase_order_id"/>
+                <field name="from_stage_id"/>
+                <field name="to_stage_id"/>
+                <field name="state" widget="badge"/>
+                <field name="requested_by"/>
+                <field name="request_date"/>
+                <field name="decision_by"/>
+                <field name="decision_date"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Approval Request Search View -->
+    <record id="purchase_tracking_approval_search" model="ir.ui.view">
+        <field name="name">purchase.tracking.approval.search</field>
+        <field name="model">purchase.tracking.approval</field>
+        <field name="arch" type="xml">
+            <search string="Search Approvals">
+                <field name="purchase_order_id"/>
+                <field name="from_stage_id"/>
+                <field name="requested_by"/>
+                <separator/>
+                <filter name="pending" string="Pending" domain="[('state', '=', 'pending')]"/>
+                <filter name="approved" string="Approved" domain="[('state', '=', 'approved')]"/>
+                <filter name="rejected" string="Rejected" domain="[('state', '=', 'rejected')]"/>
+                <separator/>
+                <filter name="my_requests" string="My Requests" 
+                        domain="[('requested_by', '=', uid)]"/>
+                <group expand="0" string="Group By">
+                    <filter name="group_by_po" string="Purchase Order" 
+                            context="{'group_by': 'purchase_order_id'}"/>
+                    <filter name="group_by_state" string="Status" 
+                            context="{'group_by': 'state'}"/>
+                    <filter name="group_by_stage" string="Stage" 
+                            context="{'group_by': 'from_stage_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Menu action for Approval Requests -->
+    <record id="action_purchase_tracking_approval" model="ir.actions.act_window">
+        <field name="name">Stage Approvals</field>
+        <field name="res_model">purchase.tracking.approval</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="purchase_tracking_approval_search"/>
+        <field name="context">{'search_default_pending': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No approval requests found
+            </p>
+            <p>
+                Approval requests are created when users request to advance to the next tracking stage.
+            </p>
+        </field>
+    </record>
+
+    <!-- Add menu item under Purchase -->
+    <menuitem id="menu_purchase_tracking_approval"
+              name="Stage Approvals"
+              parent="purchase.menu_procurement_management"
+              action="action_purchase_tracking_approval"
+              sequence="50"
+              groups="purchase.group_purchase_manager"/>
+
+    <!-- Rejection Wizard Form View -->
+    <record id="approval_reject_wizard_form" model="ir.ui.view">
+        <field name="name">purchase.tracking.approval.reject.wizard.form</field>
+        <field name="model">purchase.tracking.approval.reject.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Reject Approval">
+                <group>
+                    <field name="approval_id" invisible="1"/>
+                    <field name="rejection_reason" 
+                           widget="text"
+                           placeholder="Please provide a reason for rejection..."/>
+                </group>
+                <footer>
+                    <button name="action_confirm_reject" 
+                            type="object" 
+                            string="Confirm Rejection" 
+                            class="btn-danger"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+</odoo>

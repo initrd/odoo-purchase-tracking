@@ -2,3 +2,7 @@ id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
 access_project_purchase_user,project.project purchase user,project.model_project_project,purchase.group_purchase_user,1,0,0,0
 access_project_task_purchase_user,project.task purchase user,project.model_project_task,purchase.group_purchase_user,1,1,0,0
 access_project_task_type_purchase_user,project.task.type purchase user,project.model_project_task_type,purchase.group_purchase_user,1,0,0,0
+access_tracking_approval_user,purchase.tracking.approval user,model_purchase_tracking_approval,purchase.group_purchase_user,1,0,1,0
+access_tracking_approval_manager,purchase.tracking.approval manager,model_purchase_tracking_approval,purchase.group_purchase_manager,1,1,1,1
+access_reject_wizard_manager,purchase.tracking.approval.reject.wizard manager,model_purchase_tracking_approval_reject_wizard,purchase.group_purchase_manager,1,1,1,1
+
