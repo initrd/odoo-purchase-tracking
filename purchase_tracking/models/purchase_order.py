@@ -439,6 +439,7 @@ class PurchaseOrder(models.Model):
                 'message': f'Approval request sent for stage "{self.tracking_stage_id.name}".',
                 'type': 'success',
                 'sticky': False,
+                'next': {'type': 'ir.actions.client', 'tag': 'reload'},
             }
         }
 
